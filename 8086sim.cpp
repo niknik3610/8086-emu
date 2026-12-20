@@ -55,30 +55,30 @@ char const* skinny_reg_to_str[8] = {
 
 
 enum ModeFieldEncoding {
-    MemoryMode = 0x00,
-    MemoryMode8Bit = 0x01,
-    MemoryMode16Bit = 0x02,
-    RegisterMode = 0x03,
+    MemoryMode,
+    MemoryMode8Bit,
+    MemoryMode16Bit,
+    RegisterMode,
 };
 
 enum RMFieldEncoding {
-    BaseRegPlusSourceIndex = 0x00,
-    BaseRegPlusDestIndex = 0x01,
-    BasePtrPlusSourceIndex = 0x02,
-    BasePtrPlusDestIndex = 0x03,
-    SourceIdx = 0x04,
-    DestIdx = 0x05,
-    Direct = 0x06,
-    BaseReg = 0x07,
+    BaseRegPlusSourceIndex,
+    BaseRegPlusDestIndex,
+    BasePtrPlusSourceIndex,
+    BasePtrPlusDestIndex,
+    SourceIdx,
+    DestIdx,
+    Direct,
+    BaseReg,
 };
 
 typedef struct EncodedInstruction {
-    OpCode op_code;
-    bool D;                     //Is reg the Destination
-    bool W;                     //Wide?
-    ModeFieldEncoding mode; 
-    uint8_t reg;
-    uint8_t r_m;
+    OpCode op_code;             ///Op-code of instruction
+    bool D;                     ///Is reg the Destination
+    bool W;                     ///Is r_m Wide?
+    ModeFieldEncoding mode;     ///How to decode r_m address
+    uint8_t reg;                ///Register to use for Instruction
+    uint8_t r_m;                ///Register or memory to use for instruction, use with mode
 } Instruction;
 
 int instruction_from_binary(uint8_t *bin, int len, Instruction *out) {
