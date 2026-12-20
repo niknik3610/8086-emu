@@ -6,8 +6,8 @@ enum OpCode {
 };
 char const* opcode_to_str(OpCode code) {
     switch (code) {
-        case MOV: return "MOV";
-        default: return "UNK";
+        case MOV: return "mov";
+        default: return "unk";
     }
 }
 
@@ -22,14 +22,14 @@ enum WideReg {
     DI
 };
 char const* wide_reg_to_str[8] = {
-    "AX",
-    "CX",
-    "DX",
-    "BX",
-    "SP",
-    "BP",
-    "SI",
-    "DI"
+    "ax",
+    "cx",
+    "dx",
+    "bx",
+    "sp",
+    "bp",
+    "si",
+    "di"
 };
 
 enum SkinnyReg {
@@ -43,14 +43,14 @@ enum SkinnyReg {
     BHigh,
 };
 char const* skinny_reg_to_str[8] = {
-    "ALow",
-    "CLow",
-    "DLow",
-    "BLow",
-    "AHigh",
-    "CHigh",
-    "DHigh",
-    "BHigh",
+    "al",
+    "cl",
+    "dl",
+    "bl",
+    "ah",
+    "ch",
+    "dh",
+    "bh",
 };
 
 
@@ -125,11 +125,46 @@ void print_instruction (Instruction *instruction) {
     printf("%s %s, %s\n", opcode_string, *dst, *src);
 }
 
-int main() {
-    uint8_t ins_one[2] = {0x89, 0xD9}; 
+long get_file_len(FILE* fp) {
+    if (fp == nullptr) {
+        printf("File pointer is null");
+        return -1;
+    }
+
+    fseek(fp, 0L, SEEK_END);
+    long size = ftell(fp);
+
+    fseek(fp, 0L, SEEK_SET);
+    return size;
+}
+
+const int MIN_INSTRUCTION_SIZE = 2;
+int main(int argc, char *argv[]) {
+    if (argc < 2) {
+        printf("Missing Bytecode\n");
+        return -1;
+    }
+
+    char* file_uri = argv[1];
+    FILE* fptr = fopen(file_uri, "rb");
+    if (!fptr) {
+        printf("failed to open file\n");
+        return -1;
+    }
     
-    Instruction out;
-    instruction_from_binary(ins_one, 2, &out);
-    print_instruction(&out);
+    //This will need to be increased in the future, as most instructions are larger.
+    const int BUF_SIZE = 2;
+    uint8_t buf[2];
+    while (!feof(fptr)) {
+        int num_read = fread(buf, 1, BUF_SIZE, fptr);
+        if (num_read < MIN_INSTRUCTION_SIZE) {
+            continue;
+        }
+
+        Instruction instruction;
+        instruction_from_binary(buf, num_read, &instruction);
+        print_instruction(&instruction);
+    }
+
     return 0;
 }
