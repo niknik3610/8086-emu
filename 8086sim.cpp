@@ -2,11 +2,15 @@
 #include <cstdio>
 
 enum OpCode {
+    ADD = 0x00,
+    SUB = 0x0A, 
     MOV = 0x22, 
 };
 char const* opcode_to_str(OpCode code) {
     switch (code) {
         case MOV: return "mov";
+        case ADD: return "add";
+        case SUB: return "sub";
         default: return "unk";
     }
 }
@@ -86,7 +90,7 @@ int instruction_from_binary(uint8_t *bin, int len, Instruction *out) {
         return -1;
     }
 
-    OpCode op_code = (OpCode) (0x22 & bin[0] >> 2);
+    OpCode op_code = (OpCode) (0x3F & bin[0] >> 2);
     bool D = 0x01 & bin[0] >> 1;
     bool W = 0x01 & bin[0];
 
