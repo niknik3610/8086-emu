@@ -85,11 +85,8 @@ typedef struct EncodedInstruction {
     uint8_t r_m;                ///Register or memory to use for instruction, use with mode
 } Instruction;
 
-int instruction_from_binary(uint8_t *bin, int len, Instruction *out) {
-    if (len < 2) {
-        return -1;
-    }
-
+int instruction_from_binary(uint8_t *bin, Instruction *out) {
+    int instruction_size = 2;
     OpCode op_code = (OpCode) (0x3F & bin[0] >> 2);
     bool D = 0x01 & bin[0] >> 1;
     bool W = 0x01 & bin[0];
@@ -108,7 +105,7 @@ int instruction_from_binary(uint8_t *bin, int len, Instruction *out) {
         r_m,
     };
 
-    return 0;
+    return instruction_size;
 }
 
 void print_instruction (Instruction *instruction) {
@@ -156,17 +153,40 @@ int main(int argc, char *argv[]) {
         return -1;
     }
     
-    //This will need to be increased in the future, as most instructions are larger.
-    const int BUF_SIZE = 2;
-    uint8_t buf[2];
-    while (!feof(fptr)) {
-        int num_read = fread(buf, 1, BUF_SIZE, fptr);
-        if (num_read < MIN_INSTRUCTION_SIZE) {
-            continue;
+    const int BUF_SIZE = 6 * 32;
+    const int MAXIMUM_INSTRUCTION_SIZE_BYTES = 6;
+    int bytes_in_buffer = 0;
+    int buf_pos = 0;
+
+    uint8_t buf[BUF_SIZE];
+    while (1) {
+        if (feof(fptr) && bytes_in_buffer == 0) {
+            break;
         }
 
+        if (bytes_in_buffer < MAXIMUM_INSTRUCTION_SIZE_BYTES && !feof(fptr)) {
+            for (int i = 0; i < bytes_in_buffer; i++) {
+                buf[i] = buf[BUF_SIZE - bytes_in_buffer + i];
+            }
+
+            int num_read = fread(buf + bytes_in_buffer, 1, BUF_SIZE - bytes_in_buffer, fptr);
+            if (num_read < MIN_INSTRUCTION_SIZE) {
+                break;
+            }
+
+            bytes_in_buffer += num_read;
+            buf_pos = 0;
+        } 
+
         Instruction instruction;
-        instruction_from_binary(buf, num_read, &instruction);
+        int res = instruction_from_binary(buf + buf_pos, &instruction);
+        if (res < 0) {
+            printf("Couldn't construct instruction from binary");
+            break;
+        }
+        buf_pos += res;
+        bytes_in_buffer -= res;
+
         print_instruction(&instruction);
     }
 
