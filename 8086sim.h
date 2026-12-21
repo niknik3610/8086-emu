@@ -1,0 +1,107 @@
+#ifndef SIM_H
+#define SIM_H
+
+#include <cstdint>
+
+enum OpCode {
+    ADD = 0x00,
+    SUB = 0x0A, 
+    MOV_REG_MEM = 0x22, 
+    MOV_REG_IMM = 0xB0,
+    UNKNOWN_OPCODE,
+};
+
+char const* opcode_to_str(OpCode code) {
+    switch (code) {
+        case MOV_REG_MEM: 
+        case MOV_REG_IMM: return "mov";
+        case ADD: return "add";
+        case SUB: return "sub";
+        default: return "unk";
+    }
+}
+
+enum WideReg {
+    AX,
+    CX,
+    DX,
+    BX,
+    SP,
+    BP,
+    SI,
+    DI,
+    UNKNOWN_WD_REG,
+};
+char const* wide_reg_to_str[9] = {
+    "ax",
+    "cx",
+    "dx",
+    "bx",
+    "sp",
+    "bp",
+    "si",
+    "di",
+    "unk"
+};
+
+enum SkinnyReg {
+    ALow,
+    CLow,
+    DLow,
+    BLow,
+    AHigh,
+    CHigh,
+    DHigh,
+    BHigh,
+    UNKNOWN_SK_REG,
+};
+char const* skinny_reg_to_str[9] = {
+    "al",
+    "cl",
+    "dl",
+    "bl",
+    "ah",
+    "ch",
+    "dh",
+    "bh",
+    "unk",
+};
+
+
+enum ModeFieldEncoding {
+    MemoryMode,
+    MemoryMode8Bit,
+    MemoryMode16Bit,
+    RegisterMode,
+    UnknownModeEncoding,
+};
+
+enum RMFieldEncoding {
+    BaseRegPlusSourceIndex,
+    BaseRegPlusDestIndex,
+    BasePtrPlusSourceIndex,
+    BasePtrPlusDestIndex,
+    SourceIdx,
+    DestIdx,
+    Direct,
+    BaseReg,
+    UnknownRMEncoding
+};
+
+typedef struct EncodedInstruction {
+    OpCode op_code;             ///Op-code of instruction
+    bool D;                     ///Is reg the Destination
+    bool W;                     ///Is r_m Wide?
+    ModeFieldEncoding mode;     ///How to decode r_m address
+    uint8_t reg;                ///Register to use for Instruction
+    uint8_t r_m;                ///Register or memory to use for instruction, use with mode
+    uint16_t disp;
+} Instruction;
+
+
+int normal_instruction_from_binary(uint8_t *bin, Instruction *out);
+int immediate_to_reg_instruction_from_binary(uint8_t *bin, Instruction *out);
+void print_normal_instruction(Instruction *instruction);
+void print_immediate_instruction(Instruction *instruction);
+
+#endif

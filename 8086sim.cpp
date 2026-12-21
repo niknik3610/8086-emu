@@ -1,91 +1,33 @@
 #include <cstdint>
 #include <cstdio>
 
-enum OpCode {
-    ADD = 0x00,
-    SUB = 0x0A, 
-    MOV = 0x22, 
-};
-char const* opcode_to_str(OpCode code) {
-    switch (code) {
-        case MOV: return "mov";
-        case ADD: return "add";
-        case SUB: return "sub";
-        default: return "unk";
+#include "8086sim.h"
+
+int parse_bytes_to_instruction(uint8_t* bin, Instruction* out) {
+    uint8_t first_four = *bin >> 4;
+    switch (first_four) {
+        case OpCode::MOV_REG_IMM >> 4:
+            return immediate_to_reg_instruction_from_binary(bin, out);
+        case OpCode::MOV_REG_MEM >> 4:      //Also catches ADD & SUB
+            return normal_instruction_from_binary(bin, out);
+        default: return -1;
     }
 }
 
-enum WideReg {
-    AX,
-    CX,
-    DX,
-    BX,
-    SP,
-    BP,
-    SI,
-    DI
-};
-char const* wide_reg_to_str[8] = {
-    "ax",
-    "cx",
-    "dx",
-    "bx",
-    "sp",
-    "bp",
-    "si",
-    "di"
-};
 
-enum SkinnyReg {
-    ALow,
-    CLow,
-    DLow,
-    BLow,
-    AHigh,
-    CHigh,
-    DHigh,
-    BHigh,
-};
-char const* skinny_reg_to_str[8] = {
-    "al",
-    "cl",
-    "dl",
-    "bl",
-    "ah",
-    "ch",
-    "dh",
-    "bh",
-};
+void print_instruction(Instruction *instruction) {
+    uint8_t first_four = instruction->op_code >> 4;
+    switch (first_four) {
+        case OpCode::MOV_REG_IMM >> 4:
+            return print_immediate_instruction(instruction);
+        case OpCode::MOV_REG_MEM >> 4:      //Also catches ADD & SUB
+            return print_normal_instruction(instruction);
+    }
+}
 
 
-enum ModeFieldEncoding {
-    MemoryMode,
-    MemoryMode8Bit,
-    MemoryMode16Bit,
-    RegisterMode,
-};
 
-enum RMFieldEncoding {
-    BaseRegPlusSourceIndex,
-    BaseRegPlusDestIndex,
-    BasePtrPlusSourceIndex,
-    BasePtrPlusDestIndex,
-    SourceIdx,
-    DestIdx,
-    Direct,
-    BaseReg,
-};
-
-typedef struct EncodedInstruction {
-    OpCode op_code;             ///Op-code of instruction
-    bool D;                     ///Is reg the Destination
-    bool W;                     ///Is r_m Wide?
-    ModeFieldEncoding mode;     ///How to decode r_m address
-    uint8_t reg;                ///Register to use for Instruction
-    uint8_t r_m;                ///Register or memory to use for instruction, use with mode
-} Instruction;
-
-int instruction_from_binary(uint8_t *bin, Instruction *out) {
+int normal_instruction_from_binary(uint8_t *bin, Instruction *out) {
     int instruction_size = 2;
     OpCode op_code = (OpCode) (0x3F & bin[0] >> 2);
     bool D = 0x01 & bin[0] >> 1;
@@ -108,22 +50,53 @@ int instruction_from_binary(uint8_t *bin, Instruction *out) {
     return instruction_size;
 }
 
-void print_instruction (Instruction *instruction) {
+int immediate_to_reg_instruction_from_binary(uint8_t *bin, Instruction *out) {
+    int instruction_size = 2;
+    OpCode op_code = (OpCode) (0xF0 & bin[0]);
+    bool W = 0x01 & bin[0] >> 3;
+    uint8_t reg = 0x07 & bin[0];
+    uint16_t disp = (uint16_t) *(bin + 1);
+
+    if (W) {
+        instruction_size = 3;
+        disp |= ((uint16_t) *(bin + 2)) << 8;
+    }
+
+    *out = Instruction {
+        op_code,
+        false,
+        W,
+        UnknownModeEncoding,
+        reg,
+        UnknownRMEncoding,
+        disp,
+    };
+
+    return instruction_size;
+}
+
+void print_normal_instruction(Instruction *instruction) {
     const char* opcode_string = opcode_to_str(instruction->op_code);
     const char* reg = instruction->W ? wide_reg_to_str[instruction->reg] : skinny_reg_to_str[instruction->reg];
     const char* r_m; 
     switch (instruction->mode) {
-        case RegisterMode: 
+        case ModeFieldEncoding::RegisterMode: 
             r_m = instruction->W ? wide_reg_to_str[instruction->r_m] : skinny_reg_to_str[instruction->r_m];
             break;
-        default:    //TODO:
+        default:
             r_m = "UNK";
     }
 
     const char** src = instruction->D ? &r_m : &reg;
-    const char** dst = instruction-> D ? &reg : &r_m;
+    const char** dst = instruction->D ? &reg : &r_m;
 
     printf("%s %s, %s\n", opcode_string, *dst, *src);
+}
+
+void print_immediate_instruction(Instruction *instruction) {
+    const char* opcode_string = opcode_to_str(instruction->op_code);
+    const char* reg = instruction->W ? wide_reg_to_str[instruction->reg] : skinny_reg_to_str[instruction->reg];
+    printf("%s %s, %d\n", opcode_string, reg, instruction->disp);
 }
 
 long get_file_len(FILE* fp) {
@@ -159,6 +132,7 @@ int main(int argc, char *argv[]) {
     int buf_pos = 0;
 
     uint8_t buf[BUF_SIZE];
+    printf("bits 16\n");
     while (1) {
         if (feof(fptr) && bytes_in_buffer == 0) {
             break;
@@ -179,7 +153,7 @@ int main(int argc, char *argv[]) {
         } 
 
         Instruction instruction;
-        int res = instruction_from_binary(buf + buf_pos, &instruction);
+        int res = parse_bytes_to_instruction(buf + buf_pos, &instruction);
         if (res < 0) {
             printf("Couldn't construct instruction from binary");
             break;
