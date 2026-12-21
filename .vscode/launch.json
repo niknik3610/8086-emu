@@ -9,7 +9,7 @@
             "type": "lldb",
             "request": "launch",
             "program": "${workspaceRoot}/a.out",
-            "args": [],
+            "args": ["/Users/nikharnish/dev/private/performance-aware-programming/input/hw1Input/one"],
             "cwd": "${workspaceRoot}"
         }
     ]
