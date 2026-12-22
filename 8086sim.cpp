@@ -5,20 +5,13 @@
 
 int parse_bytes_to_instruction(uint8_t* bin, Instruction* out) {
     uint8_t first_four = *bin >> 4;
-    return instruction_from_binary[first_four](bin, out);
+    return get_instruction_parsing_fn[first_four](bin, out);
 }
 
-void print_instruction(Instruction *instruction) {
+int print_instruction(Instruction *instruction) {
     uint8_t first_four = instruction->op_code >> 4;
-    switch (first_four) {
-        case OpCode::MOV_REG_IMM >> 4:
-            return print_immediate_instruction(instruction);
-        case OpCode::MOV_REG_MEM >> 4:      //Also catches ADD & SUB
-            return print_normal_instruction(instruction);
-    }
+    return get_instruction_printing_fn[first_four](instruction);
 }
-
-
 
 int normal_instruction_from_binary(uint8_t *bin, Instruction *out) {
     int instruction_size = 2;
@@ -68,7 +61,7 @@ int immediate_to_reg_instruction_from_binary(uint8_t *bin, Instruction *out) {
     return instruction_size;
 }
 
-void print_normal_instruction(Instruction *instruction) {
+int print_normal_instruction(Instruction *instruction) {
     const char* opcode_string = opcode_to_str(instruction->op_code);
     const char* reg = instruction->W ? wide_reg_to_str[instruction->reg] : skinny_reg_to_str[instruction->reg];
     const char* r_m; 
@@ -84,12 +77,14 @@ void print_normal_instruction(Instruction *instruction) {
     const char** dst = instruction->D ? &reg : &r_m;
 
     printf("%s %s, %s\n", opcode_string, *dst, *src);
+    return 0;
 }
 
-void print_immediate_instruction(Instruction *instruction) {
+int print_immediate_instruction(Instruction *instruction) {
     const char* opcode_string = opcode_to_str(instruction->op_code);
     const char* reg = instruction->W ? wide_reg_to_str[instruction->reg] : skinny_reg_to_str[instruction->reg];
     printf("%s %s, %d\n", opcode_string, reg, instruction->disp);
+    return 0;
 }
 
 long get_file_len(FILE* fp) {
@@ -148,13 +143,17 @@ int main(int argc, char *argv[]) {
         Instruction instruction;
         int res = parse_bytes_to_instruction(buf + buf_pos, &instruction);
         if (res < 0) {
-            printf("Couldn't construct instruction from binary");
+            printf("Couldn't construct instruction from binary\n");
             break;
         }
         buf_pos += res;
         bytes_in_buffer -= res;
 
-        print_instruction(&instruction);
+        res = print_instruction(&instruction);
+        if (res < 0) {
+            printf("Failed to print instruction\n");
+            continue;
+        }
     }
 
     return 0;

@@ -2,6 +2,7 @@
 #define SIM_H
 
 #include <cstdint>
+#include <cstdio>
 
 enum OpCode {
     ADD = 0x00,
@@ -98,18 +99,14 @@ typedef struct EncodedInstruction {
     uint16_t disp;
 } Instruction;
 
-typedef int (*instruction_parsing_fn) (uint8_t *bin, Instruction *out);
 
+typedef int (*instruction_parsing_fn) (uint8_t *bin, Instruction *out);
 int not_implemented_parsing_fn(uint8_t *bin, Instruction *out) {
     return -1;
 }
-
 int normal_instruction_from_binary(uint8_t *bin, Instruction *out);
 int immediate_to_reg_instruction_from_binary(uint8_t *bin, Instruction *out);
-void print_normal_instruction(Instruction *instruction);
-void print_immediate_instruction(Instruction *instruction);
-
-instruction_parsing_fn instruction_from_binary[15] = {
+instruction_parsing_fn get_instruction_parsing_fn[15] = {
     not_implemented_parsing_fn,
     not_implemented_parsing_fn,
     not_implemented_parsing_fn,
@@ -126,5 +123,31 @@ instruction_parsing_fn instruction_from_binary[15] = {
     not_implemented_parsing_fn,
     not_implemented_parsing_fn,
 };
+
+typedef int (*instruction_printing_fn) (Instruction *instruction);
+int not_implemented_printing_fn(Instruction *instruction) {
+    return -1;
+}
+int print_normal_instruction(Instruction *instruction);
+int print_immediate_instruction(Instruction *instruction);
+instruction_printing_fn get_instruction_printing_fn[15] = {
+    not_implemented_printing_fn,
+    not_implemented_printing_fn,
+    not_implemented_printing_fn,
+    not_implemented_printing_fn,
+    not_implemented_printing_fn,
+    not_implemented_printing_fn,
+    not_implemented_printing_fn,
+    not_implemented_printing_fn,
+    print_normal_instruction,
+    not_implemented_printing_fn,
+    not_implemented_printing_fn,
+    print_immediate_instruction,
+    not_implemented_printing_fn,
+    not_implemented_printing_fn,
+    not_implemented_printing_fn,
+};
+
+
 
 #endif
