@@ -6,8 +6,8 @@
 
 enum OpCode {
     ADD = 0x00,
-    SUB = 0x0A, 
-    MOV_REG_MEM = 0x22, 
+    SUB = 0x28, 
+    MOV_REG_MEM = 0x88, 
     MOV_REG_IMM = 0xB0,
     UNKNOWN_OPCODE,
 };

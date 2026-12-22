@@ -1,5 +1,7 @@
 #include <cstdint>
 #include <cstdio>
+#include <cstdlib>
+#include <cstring>
 
 #include "8086sim.h"
 
@@ -15,22 +17,52 @@ int print_instruction(Instruction *instruction) {
 
 int normal_instruction_from_binary(uint8_t *bin, Instruction *out) {
     int instruction_size = 2;
-    OpCode op_code = (OpCode) (0x3F & bin[0] >> 2);
+    OpCode op_code = (OpCode) (0xFC & bin[0]);
     bool D = 0x01 & bin[0] >> 1;
     bool W = 0x01 & bin[0];
 
-    ModeFieldEncoding mode_field_encoding = (ModeFieldEncoding) (0x03 & bin[1] >> 6);
-
+    ModeFieldEncoding mode = (ModeFieldEncoding) (0x03 & bin[1] >> 6);
     uint8_t reg = 0x07  & bin[1] >> 3;
     uint8_t r_m = 0x07 & bin[1];
+
+    uint16_t disp = 0;
+    switch (mode) {
+        case MemoryMode:
+            if ((RMFieldEncoding) r_m == RMFieldEncoding::Direct) {
+                instruction_size = 4;
+                disp = ((uint16_t) *(bin + 3) << 8 | (uint16_t) *(bin + 2));
+            }
+            else {
+                instruction_size = 2;
+                disp = 0;
+            }
+            break;
+        case MemoryMode8Bit:
+            instruction_size = 3;
+            disp |= *(bin + 2);
+            break;  
+        case MemoryMode16Bit:
+            instruction_size = 4;
+            disp = ((uint16_t) *(bin + 3) << 8 | (uint16_t) *(bin + 2));
+            break;
+        case RegisterMode:
+            instruction_size = 2;
+            disp = 0;
+            break;
+        case UnknownModeEncoding:
+            return -1;
+            break;
+    }
+
 
     *out = Instruction {
         op_code,
         D,
         W,
-        mode_field_encoding,
+        mode,
         reg,
         r_m,
+        disp,
     };
 
     return instruction_size;
@@ -61,22 +93,91 @@ int immediate_to_reg_instruction_from_binary(uint8_t *bin, Instruction *out) {
     return instruction_size;
 }
 
-int print_normal_instruction(Instruction *instruction) {
-    const char* opcode_string = opcode_to_str(instruction->op_code);
-    const char* reg = instruction->W ? wide_reg_to_str[instruction->reg] : skinny_reg_to_str[instruction->reg];
-    const char* r_m; 
-    switch (instruction->mode) {
-        case ModeFieldEncoding::RegisterMode: 
-            r_m = instruction->W ? wide_reg_to_str[instruction->r_m] : skinny_reg_to_str[instruction->r_m];
+int memory_location_to_string(Instruction* instruction, char string[60]) {
+    char operand_1[20], operand_2[20], operand_3[20];
+
+    switch ((RMFieldEncoding) instruction->r_m) {
+        case BaseRegPlusSourceIndex:
+            strcpy(operand_1, "bx \0");
+            strcpy(operand_2, "+ si\0");
             break;
-        default:
-            r_m = "UNK";
+        case BaseRegPlusDestIndex:
+            strcpy(operand_1, "bx \0");
+            strcpy(operand_2, "+ di\0");
+            break;
+        case BasePtrPlusSourceIndex:
+            strcpy(operand_1, "bp \0");
+            strcpy(operand_2, "+ si\0");
+            break;
+        case BasePtrPlusDestIndex:
+            strcpy(operand_1, "bp \0");
+            strcpy(operand_2, "+ di\0");
+            break;
+        case SourceIdx:
+            strcpy(operand_1, "si\0");
+            strcpy(operand_2, "\0");
+            break;
+        case DestIdx:
+            strcpy(operand_1, "di\0");
+            strcpy(operand_2, "\0");
+            break;
+        case BaseReg:
+            strcpy(operand_1, "bx\0");
+            strcpy(operand_2, "\0");
+            break;
+        case Direct:
+            if (instruction->mode == MemoryMode) {
+                strcpy(operand_1, "&\0");
+            }
+            else {
+                strcpy(operand_1, "bp\0");
+            }
+            strcpy(operand_2, "\0");
+            
+            break;
+        case UnknownRMEncoding:
+            break;
     }
 
-    const char** src = instruction->D ? &r_m : &reg;
-    const char** dst = instruction->D ? &reg : &r_m;
 
-    printf("%s %s, %s\n", opcode_string, *dst, *src);
+    switch (instruction->mode) {
+        case MemoryMode:
+            if ((RMFieldEncoding) instruction->r_m == Direct) {
+                snprintf(operand_3, 20, "%d", instruction->disp); 
+            }
+            else {
+                strcpy(operand_3, "\0");
+            }
+            break;
+        case MemoryMode8Bit:
+        case MemoryMode16Bit:
+            snprintf(operand_3, 20, " + %d", instruction->disp); 
+            break;
+        case RegisterMode:
+            return -1;
+        case UnknownModeEncoding:
+            break;
+    }
+    snprintf(string, 20, "[%s%s%s]", operand_1, operand_2, operand_3);
+    return 0;
+}
+
+int print_normal_instruction(Instruction *instruction) {
+    char opcode_string[20];
+    strcpy(opcode_string, opcode_to_str(instruction->op_code));
+    char reg[20] ;
+    strcpy(reg, instruction->W ? wide_reg_to_str[instruction->reg] : skinny_reg_to_str[instruction->reg]);
+    char r_m_buf[60]; 
+
+    if ((ModeFieldEncoding) instruction->mode == RegisterMode) {
+        const char* temp = instruction->W ? wide_reg_to_str[instruction->r_m] : skinny_reg_to_str[instruction->r_m];
+        snprintf(r_m_buf, 20, "%s", temp);
+    }
+    else {
+        memory_location_to_string(instruction, r_m_buf);
+    }
+
+    printf("%s %s, %s\n", opcode_string, instruction->D ? reg : r_m_buf, instruction->D ? r_m_buf : reg);
     return 0;
 }
 
@@ -114,7 +215,7 @@ int main(int argc, char *argv[]) {
         return -1;
     }
     
-    const int BUF_SIZE = 6 * 32;
+    const int BUF_SIZE = 32 * 32;
     const int MAXIMUM_INSTRUCTION_SIZE_BYTES = 6;
     int bytes_in_buffer = 0;
     int buf_pos = 0;
@@ -122,23 +223,23 @@ int main(int argc, char *argv[]) {
     uint8_t buf[BUF_SIZE];
     printf("bits 16\n");
     while (1) {
-        if (feof(fptr) && bytes_in_buffer == 0) {
-            break;
-        }
-
         if (bytes_in_buffer < MAXIMUM_INSTRUCTION_SIZE_BYTES && !feof(fptr)) {
             for (int i = 0; i < bytes_in_buffer; i++) {
                 buf[i] = buf[BUF_SIZE - bytes_in_buffer + i];
             }
 
             int num_read = fread(buf + bytes_in_buffer, 1, BUF_SIZE - bytes_in_buffer, fptr);
-            if (num_read < MIN_INSTRUCTION_SIZE) {
+            if (bytes_in_buffer + num_read < MIN_INSTRUCTION_SIZE) {
                 break;
             }
 
             bytes_in_buffer += num_read;
             buf_pos = 0;
         } 
+
+        if (bytes_in_buffer == 0 || feof(fptr) == 0) {
+            break;
+        }
 
         Instruction instruction;
         int res = parse_bytes_to_instruction(buf + buf_pos, &instruction);
@@ -152,7 +253,7 @@ int main(int argc, char *argv[]) {
         res = print_instruction(&instruction);
         if (res < 0) {
             printf("Failed to print instruction\n");
-            continue;
+            break;
         }
     }
 
