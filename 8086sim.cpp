@@ -5,15 +5,8 @@
 
 int parse_bytes_to_instruction(uint8_t* bin, Instruction* out) {
     uint8_t first_four = *bin >> 4;
-    switch (first_four) {
-        case OpCode::MOV_REG_IMM >> 4:
-            return immediate_to_reg_instruction_from_binary(bin, out);
-        case OpCode::MOV_REG_MEM >> 4:      //Also catches ADD & SUB
-            return normal_instruction_from_binary(bin, out);
-        default: return -1;
-    }
+    return instruction_from_binary[first_four](bin, out);
 }
-
 
 void print_instruction(Instruction *instruction) {
     uint8_t first_four = instruction->op_code >> 4;

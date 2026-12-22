@@ -98,10 +98,33 @@ typedef struct EncodedInstruction {
     uint16_t disp;
 } Instruction;
 
+typedef int (*instruction_parsing_fn) (uint8_t *bin, Instruction *out);
+
+int not_implemented_parsing_fn(uint8_t *bin, Instruction *out) {
+    return -1;
+}
 
 int normal_instruction_from_binary(uint8_t *bin, Instruction *out);
 int immediate_to_reg_instruction_from_binary(uint8_t *bin, Instruction *out);
 void print_normal_instruction(Instruction *instruction);
 void print_immediate_instruction(Instruction *instruction);
+
+instruction_parsing_fn instruction_from_binary[15] = {
+    not_implemented_parsing_fn,
+    not_implemented_parsing_fn,
+    not_implemented_parsing_fn,
+    not_implemented_parsing_fn,
+    not_implemented_parsing_fn,
+    not_implemented_parsing_fn,
+    not_implemented_parsing_fn,
+    not_implemented_parsing_fn,
+    normal_instruction_from_binary,
+    not_implemented_parsing_fn,
+    not_implemented_parsing_fn,
+    immediate_to_reg_instruction_from_binary,
+    not_implemented_parsing_fn,
+    not_implemented_parsing_fn,
+    not_implemented_parsing_fn,
+};
 
 #endif
