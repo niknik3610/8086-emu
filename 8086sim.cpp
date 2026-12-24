@@ -6,13 +6,15 @@
 #include "8086sim.h"
 
 int parse_bytes_to_instruction(uint8_t* bin, Instruction* out) {
-    uint8_t first_four = *bin >> 4;
-    return get_instruction_parsing_fn[first_four](bin, out);
+    uint8_t op_code = *bin & 0xFC;
+    InstructionParsingFunctionEnum function_idx = instruction_function_enumerator[op_code];
+    return get_instruction_parsing_fn_callback[function_idx](bin, out);
 }
 
 int print_instruction(Instruction *instruction) {
-    uint8_t first_four = instruction->op_code >> 4;
-    return get_instruction_printing_fn[first_four](instruction);
+    uint8_t op_code = instruction->op_code & 0xFC;
+    InstructionParsingFunctionEnum function_idx = instruction_function_enumerator[op_code];
+    return get_instruction_printing_fn_callback[function_idx](instruction);
 }
 
 int normal_instruction_from_binary(uint8_t *bin, Instruction *out) {
@@ -201,12 +203,25 @@ long get_file_len(FILE* fp) {
     return size;
 }
 
+void init_instruction_parsing_functions() {
+    instruction_function_enumerator[ADD] = NORMAL_PARSING_FUNCTION;
+    // instruction_parsing_function_enumerator[ADD_ACC_IMM] = IMMEDIATE_PARSING_FUNCTION;
+    instruction_function_enumerator[SUB] = NORMAL_PARSING_FUNCTION;
+    // instruction_parsing_function_enumerator[SUB_ACC_IMM] = IMMEDIATE_PARSING_FUNCTION;
+    instruction_function_enumerator[CMP] = NORMAL_PARSING_FUNCTION;
+    // instruction_parsing_function_enumerator[CMP_AC_IMM] = IMMEDIATE_PARSING_FUNCTION;
+    instruction_function_enumerator[MOV] = NORMAL_PARSING_FUNCTION;
+    instruction_function_enumerator[MOV_REG_IMM] = IMMEDIATE_PARSING_FUNCTION;
+}
+
 const int MIN_INSTRUCTION_SIZE = 2;
 int main(int argc, char *argv[]) {
     if (argc < 2) {
         printf("Missing Bytecode\n");
         return -1;
     }
+
+    init_instruction_parsing_functions();
 
     char* file_uri = argv[1];
     FILE* fptr = fopen(file_uri, "rb");

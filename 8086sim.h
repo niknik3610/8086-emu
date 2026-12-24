@@ -6,18 +6,32 @@
 
 enum OpCode {
     ADD = 0x00,
+    ADD_REG_IMM = 0x80,//TODO: needs special printing func
+    ADD_ACC_IMM = 0x02,
     SUB = 0x28, 
-    MOV_REG_MEM = 0x88, 
+    SUB_REG_IMM = 0x80, 
+    SUB_ACC_IMM = 0x2C, 
+    CMP = 0x38,
+    CMP_REG_IMM = 0x80,
+    CMP_AC_IMM = 0x3C, 
+    MOV = 0x88, 
     MOV_REG_IMM = 0xB0,
     UNKNOWN_OPCODE,
 };
 
 char const* opcode_to_str(OpCode code) {
     switch (code) {
-        case MOV_REG_MEM: 
+        case MOV: 
         case MOV_REG_IMM: return "mov";
-        case ADD: return "add";
-        case SUB: return "sub";
+        case ADD: 
+        case ADD_ACC_IMM:
+            return "add";
+        case SUB: 
+        case SUB_ACC_IMM:
+            return "sub";
+        case CMP: 
+        case CMP_AC_IMM: 
+            return "cmp";
         default: return "unk";
     }
 }
@@ -101,27 +115,24 @@ typedef struct EncodedInstruction {
 
 
 typedef int (*instruction_parsing_fn) (uint8_t *bin, Instruction *out);
+enum InstructionParsingFunctionEnum {
+    NOT_IMPLEMENTED_PARSING_FUNCTION = 0,
+    NORMAL_PARSING_FUNCTION = 1,
+    IMMEDIATE_PARSING_FUNCTION = 2,
+};
+static InstructionParsingFunctionEnum instruction_function_enumerator[255];
+void init_instruction_parsing_functions();
+
+
 int not_implemented_parsing_fn(uint8_t *bin, Instruction *out) {
     return -1;
 }
 int normal_instruction_from_binary(uint8_t *bin, Instruction *out);
 int immediate_to_reg_instruction_from_binary(uint8_t *bin, Instruction *out);
-instruction_parsing_fn get_instruction_parsing_fn[15] = {
-    not_implemented_parsing_fn,
-    not_implemented_parsing_fn,
-    not_implemented_parsing_fn,
-    not_implemented_parsing_fn,
-    not_implemented_parsing_fn,
-    not_implemented_parsing_fn,
-    not_implemented_parsing_fn,
+instruction_parsing_fn get_instruction_parsing_fn_callback[3] = {
     not_implemented_parsing_fn,
     normal_instruction_from_binary,
-    not_implemented_parsing_fn,
-    not_implemented_parsing_fn,
-    immediate_to_reg_instruction_from_binary,
-    not_implemented_parsing_fn,
-    not_implemented_parsing_fn,
-    not_implemented_parsing_fn,
+    immediate_to_reg_instruction_from_binary
 };
 
 typedef int (*instruction_printing_fn) (Instruction *instruction);
@@ -130,24 +141,11 @@ int not_implemented_printing_fn(Instruction *instruction) {
 }
 int print_normal_instruction(Instruction *instruction);
 int print_immediate_instruction(Instruction *instruction);
-instruction_printing_fn get_instruction_printing_fn[15] = {
-    not_implemented_printing_fn,
-    not_implemented_printing_fn,
-    not_implemented_printing_fn,
-    not_implemented_printing_fn,
-    not_implemented_printing_fn,
-    not_implemented_printing_fn,
-    not_implemented_printing_fn,
+instruction_printing_fn get_instruction_printing_fn_callback[15] = {
     not_implemented_printing_fn,
     print_normal_instruction,
-    not_implemented_printing_fn,
-    not_implemented_printing_fn,
     print_immediate_instruction,
-    not_implemented_printing_fn,
-    not_implemented_printing_fn,
-    not_implemented_printing_fn,
 };
-
 
 
 #endif
