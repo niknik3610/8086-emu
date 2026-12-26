@@ -203,15 +203,31 @@ long get_file_len(FILE* fp) {
     return size;
 }
 
+void inline add_instruction_range_to_function_enum(
+    uint8_t start,
+    uint8_t end_inclusive,
+    InstructionParsingFunctionEnum function_enum
+) {
+    for (uint8_t i = start; i <= end_inclusive; i++) {
+        instruction_function_enumerator[i] = function_enum;
+    }
+}
+
 void init_instruction_parsing_functions() {
-    instruction_function_enumerator[ADD] = NORMAL_PARSING_FUNCTION;
-    // instruction_parsing_function_enumerator[ADD_ACC_IMM] = IMMEDIATE_PARSING_FUNCTION;
-    instruction_function_enumerator[SUB] = NORMAL_PARSING_FUNCTION;
-    // instruction_parsing_function_enumerator[SUB_ACC_IMM] = IMMEDIATE_PARSING_FUNCTION;
-    instruction_function_enumerator[CMP] = NORMAL_PARSING_FUNCTION;
-    // instruction_parsing_function_enumerator[CMP_AC_IMM] = IMMEDIATE_PARSING_FUNCTION;
-    instruction_function_enumerator[MOV] = NORMAL_PARSING_FUNCTION;
-    instruction_function_enumerator[MOV_REG_IMM] = IMMEDIATE_PARSING_FUNCTION;
+    add_instruction_range_to_function_enum(ADD, ADD_END, NORMAL_PARSING_FUNCTION);
+    add_instruction_range_to_function_enum(ADD_REG_IMM, ADD_REG_IMM_END, IMMEDIATE_PARSING_FUNCTION);
+    add_instruction_range_to_function_enum(ADD_ACC_IMM, ADD_ACC_IMM_END, NOT_IMPLEMENTED_PARSING_FUNCTION);
+
+    add_instruction_range_to_function_enum(SUB, SUB_END, NORMAL_PARSING_FUNCTION);
+    add_instruction_range_to_function_enum(SUB_REG_IMM, SUB_REG_IMM_END, IMMEDIATE_PARSING_FUNCTION);
+    add_instruction_range_to_function_enum(SUB_ACC_IMM, SUB_ACC_IMM_END, NOT_IMPLEMENTED_PARSING_FUNCTION);
+
+    add_instruction_range_to_function_enum(CMP, CMP_END, NORMAL_PARSING_FUNCTION);
+    add_instruction_range_to_function_enum(CMP_REG_IMM, CMP_REG_IMM_END, IMMEDIATE_PARSING_FUNCTION);
+    add_instruction_range_to_function_enum(CMP_ACC_IMM, CMP_ACC_IMM_END, NOT_IMPLEMENTED_PARSING_FUNCTION);
+
+    add_instruction_range_to_function_enum(MOV, MOV_END, NORMAL_PARSING_FUNCTION);
+    add_instruction_range_to_function_enum(MOV_REG_IMM, MOV_REG_IMM_END, IMMEDIATE_PARSING_FUNCTION);
 }
 
 const int MIN_INSTRUCTION_SIZE = 2;

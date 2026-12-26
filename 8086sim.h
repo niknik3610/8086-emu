@@ -6,16 +6,30 @@
 
 enum OpCode {
     ADD = 0x00,
+    ADD_END = 0x03,
     ADD_REG_IMM = 0x80,//TODO: needs special printing func
-    ADD_ACC_IMM = 0x02,
+    ADD_REG_IMM_END = 0x83,
+    ADD_ACC_IMM = 0x04,
+    ADD_ACC_IMM_END = 0x05,
+
     SUB = 0x28, 
+    SUB_END = 0x2B,
     SUB_REG_IMM = 0x80, 
+    SUB_REG_IMM_END = 0x83, 
     SUB_ACC_IMM = 0x2C, 
+    SUB_ACC_IMM_END = 0x2D, 
+
     CMP = 0x38,
+    CMP_END = 0x3B,
     CMP_REG_IMM = 0x80,
-    CMP_AC_IMM = 0x3C, 
+    CMP_REG_IMM_END = 0x83,
+    CMP_ACC_IMM = 0x3C, 
+    CMP_ACC_IMM_END = 0x3D, 
+
     MOV = 0x88, 
+    MOV_END = 0x8B, 
     MOV_REG_IMM = 0xB0,
+    MOV_REG_IMM_END = 0xBF,
     UNKNOWN_OPCODE,
 };
 
@@ -30,7 +44,7 @@ char const* opcode_to_str(OpCode code) {
         case SUB_ACC_IMM:
             return "sub";
         case CMP: 
-        case CMP_AC_IMM: 
+        case CMP_ACC_IMM: 
             return "cmp";
         default: return "unk";
     }
