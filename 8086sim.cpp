@@ -33,7 +33,7 @@ int normal_instruction_from_binary(uint8_t *bin, Instruction *out) {
         case MemoryMode:
             if ((RMFieldEncoding) r_m == RMFieldEncoding::Direct) {
                 instruction_size = 4;
-                disp = (uint16_t) bin[3] << 8 | bin[2];
+                disp = bin[3] << 8 | bin[2];
             }
             else {
                 instruction_size = 2;
@@ -46,7 +46,7 @@ int normal_instruction_from_binary(uint8_t *bin, Instruction *out) {
             break;  
         case MemoryMode16Bit:
             instruction_size = 4;
-            disp = (uint16_t) bin[3] << 8 | bin[2];
+            disp = bin[3] << 8 | bin[2];
             break;
         case RegisterMode:
             instruction_size = 2;
@@ -76,11 +76,11 @@ int immediate_to_reg_instruction_from_binary(uint8_t *bin, Instruction *out) {
     OpCode op_code = (OpCode) (0xF0 & bin[0]);
     bool w = 0x01 & bin[0] >> 3;
     uint8_t reg = 0x07 & bin[0];
-    uint16_t disp = (uint16_t) bin[1];
+    uint16_t disp = bin[1];
 
     if (w) {
         instruction_size = 3;
-        disp |= (uint16_t) bin[2] << 8;
+        disp |= bin[2] << 8;
     }
 
     *out = Instruction {
@@ -113,7 +113,7 @@ int immediate_to_reg_or_mem_instruction_from_binary(uint8_t *bin, Instruction *o
             if ((RMFieldEncoding) r_m == RMFieldEncoding::Direct) {
                 instruction_size += 2;
 
-                disp = (uint16_t) bin[3] << 8 | bin[2];
+                disp = bin[3] << 8 | bin[2];
             }
             else {
                 instruction_size += 0;
@@ -126,7 +126,7 @@ int immediate_to_reg_or_mem_instruction_from_binary(uint8_t *bin, Instruction *o
             break;  
         case MemoryMode16Bit:
             instruction_size += 2;
-            disp = (uint16_t) bin[3] << 8 | bin[2];
+            disp = bin[3] << 8 | bin[2];
             break;
         case RegisterMode:
             instruction_size += 0;
@@ -137,10 +137,10 @@ int immediate_to_reg_or_mem_instruction_from_binary(uint8_t *bin, Instruction *o
             break;
     }
 
-    uint16_t data = (uint16_t) bin[4];
+    uint16_t data = bin[instruction_size - 1];
     if (!s && w) {
         instruction_size += 1;
-        disp |= (uint16_t) bin[5] << 8;
+        disp |= bin[instruction_size - 1] << 8;
     }
 
     *out = Instruction {
@@ -161,9 +161,9 @@ int immediate_to_acc_instruction_from_binary(uint8_t *bin, Instruction *out) {
     OpCode op_code = (OpCode) (0xFE & bin[0]);
     bool w = 0x01 & bin[0];
     int instruction_size = w ? 3 : 2;
-    uint16_t disp = (uint16_t) bin[1];
+    uint16_t disp = bin[1];
     if (w) {
-       disp |= (uint16_t) bin[2] << 8; 
+       disp |= bin[2] << 8; 
     }
     *out = Instruction {
         op_code,
@@ -311,17 +311,20 @@ int print_immediate_reg_or_mem_instruction(Instruction *instruction) {
         write_size_of_data = true;
     }
 
-    int16_t data = 0;
-    if (instruction->D_or_S && !instruction->W) {
-        uint8_t sign_bit = 0xE0 & instruction->data << 8;
-        data = instruction->data | sign_bit;
-    } 
+    int16_t data;
+    if (instruction->D_or_S && instruction->W) {
+        data = (int16_t) instruction->data;
+        bool sign_bit = data & 0x0100;
+        if (sign_bit) {
+            data |= 0xFF00;
+        }
+    }
     else if (instruction->D_or_S) {
         data = (int16_t) instruction->data;
     }
     else {
         data = instruction->data;
-    }
+    } 
 
     const char* size_of_data = instruction->W ? " word" : " byte";
     printf("%s%s %s, %d\n", opcode_string, write_size_of_data ? size_of_data : "", r_m_buf, data);
