@@ -24,15 +24,15 @@ int normal_instruction_from_binary(uint8_t *bin, Instruction *out) {
     bool W = 0x01 & bin[0];
 
     ModeFieldEncoding mode = (ModeFieldEncoding) (0x03 & bin[1] >> 6);
-    uint8_t reg = 0x07  & bin[1] >> 3;
-    uint8_t r_m = 0x07 & bin[1];
+    uint8_t reg = 0x07 & bin[1] >> 3;
+    RMFieldEncoding r_m = (RMFieldEncoding) (0x07 & bin[1]);
 
     uint16_t disp = 0;
     switch (mode) {
         case MemoryMode:
             if ((RMFieldEncoding) r_m == RMFieldEncoding::Direct) {
                 instruction_size = 4;
-                disp = ((uint16_t) *(bin + 3) << 8 | (uint16_t) *(bin + 2));
+                disp = (uint16_t) bin[3] << 8 | bin[2];
             }
             else {
                 instruction_size = 2;
@@ -45,7 +45,7 @@ int normal_instruction_from_binary(uint8_t *bin, Instruction *out) {
             break;  
         case MemoryMode16Bit:
             instruction_size = 4;
-            disp = ((uint16_t) *(bin + 3) << 8 | (uint16_t) *(bin + 2));
+            disp = (uint16_t) bin[3] << 8 | bin[2];
             break;
         case RegisterMode:
             instruction_size = 2;
@@ -73,23 +73,105 @@ int normal_instruction_from_binary(uint8_t *bin, Instruction *out) {
 int immediate_to_reg_instruction_from_binary(uint8_t *bin, Instruction *out) {
     int instruction_size = 2;
     OpCode op_code = (OpCode) (0xF0 & bin[0]);
-    bool W = 0x01 & bin[0] >> 3;
+    bool w = 0x01 & bin[0] >> 3;
     uint8_t reg = 0x07 & bin[0];
-    uint16_t disp = (uint16_t) *(bin + 1);
+    uint16_t disp = (uint16_t) bin[1];
 
-    if (W) {
+    if (w) {
         instruction_size = 3;
-        disp |= ((uint16_t) *(bin + 2)) << 8;
+        disp |= (uint16_t) bin[2] << 8;
     }
 
     *out = Instruction {
         op_code,
         false,
-        W,
+        w,
         UnknownModeEncoding,
         reg,
         UnknownRMEncoding,
         disp,
+    };
+
+    return instruction_size;
+}
+
+int immediate_to_reg_or_mem_instruction_from_binary(uint8_t *bin, Instruction *out) {
+    OpCode op_code = (OpCode) (0xFE & bin[0]);
+    bool s = 0x01 & bin[0] >> 1;
+    bool w = 0x01 & bin[0];
+
+
+    ModeFieldEncoding mode = (ModeFieldEncoding) (0x03 & bin[1] >> 6);
+    SubOpcode sub_opcode = (SubOpcode) (0x07 & bin[1] >> 3);
+    RMFieldEncoding r_m = (RMFieldEncoding) (0x07 & bin[1]);
+
+    int instruction_size = 3;
+    uint16_t disp = 0;
+    switch (mode) {
+        case MemoryMode:
+            if ((RMFieldEncoding) r_m == RMFieldEncoding::Direct) {
+                instruction_size += 2;
+
+                disp = (uint16_t) bin[3] << 8 | bin[2];
+            }
+            else {
+                instruction_size += 0;
+                disp = 0;
+            }
+            break;
+        case MemoryMode8Bit:
+            instruction_size += 1;
+            disp |= *(bin + 2);
+            break;  
+        case MemoryMode16Bit:
+            instruction_size += 2;
+            disp = (uint16_t) bin[3] << 8 | bin[2];
+            break;
+        case RegisterMode:
+            instruction_size += 0;
+            disp = 0;
+            break;
+        case UnknownModeEncoding:
+            return -1;
+            break;
+    }
+
+    uint16_t data = (uint16_t) bin[4];
+    if (!s && w) {
+        instruction_size += 1;
+        disp |= (uint16_t) bin[5] << 8;
+    }
+
+    *out = Instruction {
+        op_code,
+        s,
+        w,
+        mode,
+        sub_opcode,
+        r_m,
+        disp,
+        data,
+    };
+
+    return instruction_size;
+}
+
+int immediate_to_acc_instruction_from_binary(uint8_t *bin, Instruction *out) {
+    OpCode op_code = (OpCode) (0xFE & bin[0]);
+    bool w = 0x01 & bin[0];
+    int instruction_size = w ? 3 : 2;
+    uint16_t disp = (uint16_t) bin[1];
+    if (w) {
+       disp |= (uint16_t) bin[2] << 8; 
+    }
+    *out = Instruction {
+        op_code,
+        false,
+        w,
+        UnknownModeEncoding,
+        WideReg::AX,
+        UnknownRMEncoding,
+        disp
     };
 
     return instruction_size;
@@ -168,7 +250,7 @@ int print_normal_instruction(Instruction *instruction) {
     char opcode_string[20];
     strcpy(opcode_string, opcode_to_str(instruction->op_code));
     char reg[20] ;
-    strcpy(reg, instruction->W ? wide_reg_to_str[instruction->reg] : skinny_reg_to_str[instruction->reg]);
+    strcpy(reg, instruction->W ? wide_reg_to_str[instruction->reg_or_sub_opcode] : skinny_reg_to_str[instruction->reg_or_sub_opcode]);
     char r_m_buf[60]; 
 
     if ((ModeFieldEncoding) instruction->mode == RegisterMode) {
@@ -179,14 +261,55 @@ int print_normal_instruction(Instruction *instruction) {
         memory_location_to_string(instruction, r_m_buf);
     }
 
-    printf("%s %s, %s\n", opcode_string, instruction->D ? reg : r_m_buf, instruction->D ? r_m_buf : reg);
+    printf("%s %s, %s\n", opcode_string, instruction->D_or_S ? reg : r_m_buf, instruction->D_or_S ? r_m_buf : reg);
     return 0;
 }
 
 int print_immediate_instruction(Instruction *instruction) {
     const char* opcode_string = opcode_to_str(instruction->op_code);
-    const char* reg = instruction->W ? wide_reg_to_str[instruction->reg] : skinny_reg_to_str[instruction->reg];
+    const char* reg = instruction->W ? wide_reg_to_str[instruction->reg_or_sub_opcode] : skinny_reg_to_str[instruction->reg_or_sub_opcode];
     printf("%s %s, %d\n", opcode_string, reg, instruction->disp);
+    return 0;
+}
+
+int print_immediate_to_acc_instruction(Instruction *instruction) {
+    const char* opcode_string = opcode_to_str(instruction->op_code);
+    const char* reg = instruction->W ? wide_reg_to_str[instruction->reg_or_sub_opcode] : skinny_reg_to_str[instruction->reg_or_sub_opcode];
+    printf("%s %s, %d\n", opcode_string, reg, instruction->disp);
+    return 0;
+}
+
+int print_immediate_reg_or_mem_instruction(Instruction *instruction) {
+    char opcode_string[4]; 
+    switch (instruction->reg_or_sub_opcode) {
+        case SubCodeADD: 
+            strcpy(opcode_string, "add\0");
+            break;
+        case SubCodeSUB:
+            strcpy(opcode_string, "sub\0");
+            break;
+        case SubCodeCMP: 
+            strcpy(opcode_string, "cmp\0");
+            break;
+        default: 
+            strcpy(opcode_string, "unk\0");
+            break;
+    }
+
+    char reg[20] ;
+    strcpy(reg, instruction->W ? wide_reg_to_str[instruction->reg_or_sub_opcode] : skinny_reg_to_str[instruction->reg_or_sub_opcode]);
+
+    char r_m_buf[60]; 
+    if ((ModeFieldEncoding) instruction->mode == RegisterMode) {
+        const char* temp = instruction->W ? wide_reg_to_str[instruction->r_m] : skinny_reg_to_str[instruction->r_m];
+        snprintf(r_m_buf, 20, "%s", temp);
+    }
+    else {
+        memory_location_to_string(instruction, r_m_buf);
+    }
+
+
+    printf("%s %s, %d\n", opcode_string, r_m_buf, instruction->data);
     return 0;
 }
 
@@ -214,23 +337,23 @@ void inline add_instruction_range_to_function_enum(
 }
 
 void init_instruction_parsing_functions() {
+    add_instruction_range_to_function_enum(MOV, MOV_END, NORMAL_PARSING_FUNCTION);
+    add_instruction_range_to_function_enum(MOV_REG_IMM, MOV_REG_IMM_END, IMMEDIATE_PARSING_FUNCTION);
+
     add_instruction_range_to_function_enum(ADD, ADD_END, NORMAL_PARSING_FUNCTION);
-    add_instruction_range_to_function_enum(ADD_REG_IMM, ADD_REG_IMM_END, IMMEDIATE_PARSING_FUNCTION);
+    add_instruction_range_to_function_enum(ADD_REG_OR_MEM_IMM, ADD_REG_OR_MEM_IMM_END, IMMEDIATE_TO_REG_OR_MEM_PARSING_FUNCTION);
     add_instruction_range_to_function_enum(ADD_ACC_IMM, ADD_ACC_IMM_END, NOT_IMPLEMENTED_PARSING_FUNCTION);
 
     add_instruction_range_to_function_enum(SUB, SUB_END, NORMAL_PARSING_FUNCTION);
-    add_instruction_range_to_function_enum(SUB_REG_IMM, SUB_REG_IMM_END, IMMEDIATE_PARSING_FUNCTION);
+    add_instruction_range_to_function_enum(SUB_REG_OR_MEM_IMM, SUB_REG_OR_MEM_IMM_END, IMMEDIATE_TO_REG_OR_MEM_PARSING_FUNCTION);
     add_instruction_range_to_function_enum(SUB_ACC_IMM, SUB_ACC_IMM_END, NOT_IMPLEMENTED_PARSING_FUNCTION);
 
     add_instruction_range_to_function_enum(CMP, CMP_END, NORMAL_PARSING_FUNCTION);
-    add_instruction_range_to_function_enum(CMP_REG_IMM, CMP_REG_IMM_END, IMMEDIATE_PARSING_FUNCTION);
+    add_instruction_range_to_function_enum(CMP_REG_OR_MEM_IMM, CMP_REG_OR_MEM_IMM_END, IMMEDIATE_TO_REG_OR_MEM_PARSING_FUNCTION);
     add_instruction_range_to_function_enum(CMP_ACC_IMM, CMP_ACC_IMM_END, NOT_IMPLEMENTED_PARSING_FUNCTION);
-
-    add_instruction_range_to_function_enum(MOV, MOV_END, NORMAL_PARSING_FUNCTION);
-    add_instruction_range_to_function_enum(MOV_REG_IMM, MOV_REG_IMM_END, IMMEDIATE_PARSING_FUNCTION);
 }
 
-const int MIN_INSTRUCTION_SIZE = 2;
+const int MIN_INSTRUCTION_SIZE = 1;
 int main(int argc, char *argv[]) {
     if (argc < 2) {
         printf("Missing Bytecode\n");
