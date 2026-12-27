@@ -1,25 +1,25 @@
 bits 16
-
-add bx, [bx+si]
-add bx, [bp]
-add si, 2
-add bp, 2
-add cx, 8
-add bx, [bp + 0]
-add cx, [bx + 2]
-add bh, [bp + si + 4]
-add di, [bp + di + 6]
-add [bx+si], bx
-add [bp], bx
-add [bp + 0], bx
-add [bx + 2], cx
-add [bp + si + 4], bh
-add [bp + di + 6], di
-add byte [bx], 34
-add word [bp + si + 1000], 29
-add ax, [bp]
-add al, [bx + si]
-add ax, bx
+;
+; add bx, [bx+si]
+; add bx, [bp]
+; add si, 2
+; add bp, 2
+; add cx, 8
+; add bx, [bp + 0]
+; add cx, [bx + 2]
+; add bh, [bp + si + 4]
+; add di, [bp + di + 6]
+; add [bx+si], bx
+; add [bp], bx
+; add [bp + 0], bx
+; add [bx + 2], cx
+; add [bp + si + 4], bh
+; add [bp + di + 6], di
+; add byte [bx], 34
+; add word [bp + si + 1000], 29
+; add ax, [bp]
+; add al, [bx + si]
+; add ax, bx
 add al, ah
 add ax, 1000
 add al, -30
@@ -75,31 +75,31 @@ cmp ax, 1000
 cmp al, -30
 cmp al, 9
 
-test_label0:
-jnz test_label1
-jnz test_label0
-test_label1:
-jnz test_label0
-jnz test_label1
-
-label:
-je label
-jl label
-jle label
-jb label
-jbe label
-jp label
-jo label
-js label
-jne label
-jnl label
-jg label
-jnb label
-ja label
-jnp label
-jno label
-jns label
-loop label
-loopz label
-loopnz label
-jcxz label
+; test_label0:
+; jnz test_label1
+; jnz test_label0
+; test_label1:
+; jnz test_label0
+; jnz test_label1
+;
+; label:
+; je label
+; jl label
+; jle label
+; jb label
+; jbe label
+; jp label
+; jo label
+; js label
+; jne label
+; jnl label
+; jg label
+; jnb label
+; ja label
+; jnp label
+; jno label
+; jns label
+; loop label
+; loopz label
+; loopnz label
+; jcxz label

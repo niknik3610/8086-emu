@@ -2,6 +2,7 @@
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
+#include <sys/_types/_u_int16_t.h>
 
 #include "8086sim.h"
 
@@ -211,7 +212,7 @@ int memory_location_to_string(Instruction* instruction, char string[60]) {
             break;
         case Direct:
             if (instruction->mode == MemoryMode) {
-                strcpy(operand_1, "&\0");
+                strcpy(operand_1, "\0");
             }
             else {
                 strcpy(operand_1, "bp\0");
@@ -299,6 +300,7 @@ int print_immediate_reg_or_mem_instruction(Instruction *instruction) {
     char reg[20] ;
     strcpy(reg, instruction->W ? wide_reg_to_str[instruction->reg_or_sub_opcode] : skinny_reg_to_str[instruction->reg_or_sub_opcode]);
 
+    bool write_size_of_data = false;
     char r_m_buf[60]; 
     if ((ModeFieldEncoding) instruction->mode == RegisterMode) {
         const char* temp = instruction->W ? wide_reg_to_str[instruction->r_m] : skinny_reg_to_str[instruction->r_m];
@@ -306,10 +308,23 @@ int print_immediate_reg_or_mem_instruction(Instruction *instruction) {
     }
     else {
         memory_location_to_string(instruction, r_m_buf);
+        write_size_of_data = true;
     }
 
+    int16_t data = 0;
+    if (instruction->D_or_S && !instruction->W) {
+        uint8_t sign_bit = 0xE0 & instruction->data << 8;
+        data = instruction->data | sign_bit;
+    } 
+    else if (instruction->D_or_S) {
+        data = (int16_t) instruction->data;
+    }
+    else {
+        data = instruction->data;
+    }
 
-    printf("%s %s, %d\n", opcode_string, r_m_buf, instruction->data);
+    const char* size_of_data = instruction->W ? " word" : " byte";
+    printf("%s%s %s, %d\n", opcode_string, write_size_of_data ? size_of_data : "", r_m_buf, data);
     return 0;
 }
 
@@ -342,15 +357,15 @@ void init_instruction_parsing_functions() {
 
     add_instruction_range_to_function_enum(ADD, ADD_END, NORMAL_PARSING_FUNCTION);
     add_instruction_range_to_function_enum(ADD_REG_OR_MEM_IMM, ADD_REG_OR_MEM_IMM_END, IMMEDIATE_TO_REG_OR_MEM_PARSING_FUNCTION);
-    add_instruction_range_to_function_enum(ADD_ACC_IMM, ADD_ACC_IMM_END, NOT_IMPLEMENTED_PARSING_FUNCTION);
+    add_instruction_range_to_function_enum(ADD_ACC_IMM, ADD_ACC_IMM_END, IMMEDIATE_TO_ACC_PARSING_FUNCTION);
 
     add_instruction_range_to_function_enum(SUB, SUB_END, NORMAL_PARSING_FUNCTION);
     add_instruction_range_to_function_enum(SUB_REG_OR_MEM_IMM, SUB_REG_OR_MEM_IMM_END, IMMEDIATE_TO_REG_OR_MEM_PARSING_FUNCTION);
-    add_instruction_range_to_function_enum(SUB_ACC_IMM, SUB_ACC_IMM_END, NOT_IMPLEMENTED_PARSING_FUNCTION);
+    add_instruction_range_to_function_enum(SUB_ACC_IMM, SUB_ACC_IMM_END, IMMEDIATE_TO_ACC_PARSING_FUNCTION);
 
     add_instruction_range_to_function_enum(CMP, CMP_END, NORMAL_PARSING_FUNCTION);
     add_instruction_range_to_function_enum(CMP_REG_OR_MEM_IMM, CMP_REG_OR_MEM_IMM_END, IMMEDIATE_TO_REG_OR_MEM_PARSING_FUNCTION);
-    add_instruction_range_to_function_enum(CMP_ACC_IMM, CMP_ACC_IMM_END, NOT_IMPLEMENTED_PARSING_FUNCTION);
+    add_instruction_range_to_function_enum(CMP_ACC_IMM, CMP_ACC_IMM_END, IMMEDIATE_TO_ACC_PARSING_FUNCTION);
 }
 
 const int MIN_INSTRUCTION_SIZE = 1;
