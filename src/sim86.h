@@ -37,11 +37,6 @@ typedef int (*instruction_printing_fn) (Instruction *instruction);
 int not_implemented_printing_fn(Instruction *instruction) {
     return -1;
 }
-int print_normal_instruction(Instruction *instruction);
-int print_immediate_instruction(Instruction *instruction);
-int print_immediate_reg_or_mem_instruction(Instruction *instruction);
-int print_immediate_to_acc_instruction(Instruction *instruction);
-int print_jmp_instruction(Instruction *instruction);
 instruction_printing_fn get_instruction_printing_fn_callback[6] = {
     not_implemented_printing_fn,
     print_normal_instruction,

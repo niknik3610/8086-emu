@@ -3,7 +3,6 @@
 #include "parse.cpp"
 #include "print.cpp"
 
-
 int parse_bytes_to_instruction(uint8_t* bin, Instruction* out) {
     uint8_t op_code = *bin & 0xFC;
     InstructionParsingFunctionEnum function_idx = instruction_function_enumerator[op_code];

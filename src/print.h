@@ -3,6 +3,12 @@
 
 #include "types.h"
 
+int print_normal_instruction(Instruction *instruction);
+int print_immediate_instruction(Instruction *instruction);
+int print_immediate_reg_or_mem_instruction(Instruction *instruction);
+int print_immediate_to_acc_instruction(Instruction *instruction);
+int print_jmp_instruction(Instruction *instruction);
+
 char const* opcode_to_str(OpCode code) {
     switch (code) {
         case MOV: 
