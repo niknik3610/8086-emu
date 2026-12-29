@@ -178,6 +178,16 @@ int immediate_to_acc_instruction_from_binary(uint8_t *bin, Instruction *out) {
     return instruction_size;
 }
 
+int jmp_function_from_binary(uint8_t *bin, Instruction *out) {
+    OpCode op_code = (OpCode) bin[0];
+    uint8_t increment = bin[1]; 
+
+    out->op_code = op_code;
+    out->instruction_specific_byte = increment;
+
+    return 2;
+}
+
 int memory_location_to_string(Instruction* instruction, char string[60]) {
     char operand_1[20], operand_2[20], operand_3[20];
 
@@ -251,7 +261,7 @@ int print_normal_instruction(Instruction *instruction) {
     char opcode_string[20];
     strcpy(opcode_string, opcode_to_str(instruction->op_code));
     char reg[20] ;
-    strcpy(reg, instruction->W ? wide_reg_to_str[instruction->reg_or_sub_opcode] : skinny_reg_to_str[instruction->reg_or_sub_opcode]);
+    strcpy(reg, instruction->W ? wide_reg_to_str[instruction->instruction_specific_byte] : skinny_reg_to_str[instruction->instruction_specific_byte]);
     char r_m_buf[60]; 
 
     if ((ModeFieldEncoding) instruction->mode == RegisterMode) {
@@ -268,21 +278,21 @@ int print_normal_instruction(Instruction *instruction) {
 
 int print_immediate_instruction(Instruction *instruction) {
     const char* opcode_string = opcode_to_str(instruction->op_code);
-    const char* reg = instruction->W ? wide_reg_to_str[instruction->reg_or_sub_opcode] : skinny_reg_to_str[instruction->reg_or_sub_opcode];
+    const char* reg = instruction->W ? wide_reg_to_str[instruction->instruction_specific_byte] : skinny_reg_to_str[instruction->instruction_specific_byte];
     printf("%s %s, %d\n", opcode_string, reg, instruction->disp);
     return 0;
 }
 
 int print_immediate_to_acc_instruction(Instruction *instruction) {
     const char* opcode_string = opcode_to_str(instruction->op_code);
-    const char* reg = instruction->W ? wide_reg_to_str[instruction->reg_or_sub_opcode] : skinny_reg_to_str[instruction->reg_or_sub_opcode];
+    const char* reg = instruction->W ? wide_reg_to_str[instruction->instruction_specific_byte] : skinny_reg_to_str[instruction->instruction_specific_byte];
     printf("%s %s, %d\n", opcode_string, reg, instruction->disp);
     return 0;
 }
 
 int print_immediate_reg_or_mem_instruction(Instruction *instruction) {
     char opcode_string[4]; 
-    switch (instruction->reg_or_sub_opcode) {
+    switch (instruction->instruction_specific_byte) {
         case SubCodeADD: 
             strcpy(opcode_string, "add\0");
             break;
@@ -298,7 +308,7 @@ int print_immediate_reg_or_mem_instruction(Instruction *instruction) {
     }
 
     char reg[20] ;
-    strcpy(reg, instruction->W ? wide_reg_to_str[instruction->reg_or_sub_opcode] : skinny_reg_to_str[instruction->reg_or_sub_opcode]);
+    strcpy(reg, instruction->W ? wide_reg_to_str[instruction->instruction_specific_byte] : skinny_reg_to_str[instruction->instruction_specific_byte]);
 
     bool write_size_of_data = false;
     char r_m_buf[60]; 
@@ -331,6 +341,14 @@ int print_immediate_reg_or_mem_instruction(Instruction *instruction) {
     return 0;
 }
 
+
+int print_jmp_instruction(Instruction *instruction) {
+    const char* opcode_str = opcode_to_str(instruction->op_code);
+    int8_t displacement = instruction->instruction_specific_byte;
+    printf("%s %d\n", opcode_str, displacement);
+    return 0;
+}
+
 long get_file_len(FILE* fp) {
     if (fp == nullptr) {
         printf("File pointer is null");
@@ -355,20 +373,23 @@ void inline add_instruction_range_to_function_enum(
 }
 
 void init_instruction_parsing_functions() {
-    add_instruction_range_to_function_enum(MOV, MOV_END, NORMAL_PARSING_FUNCTION);
-    add_instruction_range_to_function_enum(MOV_REG_IMM, MOV_REG_IMM_END, IMMEDIATE_PARSING_FUNCTION);
+    add_instruction_range_to_function_enum(MOV, MOV_END, NORMAL_FUNCTION);
+    add_instruction_range_to_function_enum(MOV_REG_IMM, MOV_REG_IMM_END, IMMEDIATE_FUNCTION);
 
-    add_instruction_range_to_function_enum(ADD, ADD_END, NORMAL_PARSING_FUNCTION);
-    add_instruction_range_to_function_enum(ADD_REG_OR_MEM_IMM, ADD_REG_OR_MEM_IMM_END, IMMEDIATE_TO_REG_OR_MEM_PARSING_FUNCTION);
-    add_instruction_range_to_function_enum(ADD_ACC_IMM, ADD_ACC_IMM_END, IMMEDIATE_TO_ACC_PARSING_FUNCTION);
+    add_instruction_range_to_function_enum(ADD, ADD_END, NORMAL_FUNCTION);
+    add_instruction_range_to_function_enum(ADD_REG_OR_MEM_IMM, ADD_REG_OR_MEM_IMM_END, IMMEDIATE_TO_REG_OR_MEM_FUNCTION);
+    add_instruction_range_to_function_enum(ADD_ACC_IMM, ADD_ACC_IMM_END, IMMEDIATE_TO_ACC_FUNCTION);
 
-    add_instruction_range_to_function_enum(SUB, SUB_END, NORMAL_PARSING_FUNCTION);
-    add_instruction_range_to_function_enum(SUB_REG_OR_MEM_IMM, SUB_REG_OR_MEM_IMM_END, IMMEDIATE_TO_REG_OR_MEM_PARSING_FUNCTION);
-    add_instruction_range_to_function_enum(SUB_ACC_IMM, SUB_ACC_IMM_END, IMMEDIATE_TO_ACC_PARSING_FUNCTION);
+    add_instruction_range_to_function_enum(SUB, SUB_END, NORMAL_FUNCTION);
+    add_instruction_range_to_function_enum(SUB_REG_OR_MEM_IMM, SUB_REG_OR_MEM_IMM_END, IMMEDIATE_TO_REG_OR_MEM_FUNCTION);
+    add_instruction_range_to_function_enum(SUB_ACC_IMM, SUB_ACC_IMM_END, IMMEDIATE_TO_ACC_FUNCTION);
 
-    add_instruction_range_to_function_enum(CMP, CMP_END, NORMAL_PARSING_FUNCTION);
-    add_instruction_range_to_function_enum(CMP_REG_OR_MEM_IMM, CMP_REG_OR_MEM_IMM_END, IMMEDIATE_TO_REG_OR_MEM_PARSING_FUNCTION);
-    add_instruction_range_to_function_enum(CMP_ACC_IMM, CMP_ACC_IMM_END, IMMEDIATE_TO_ACC_PARSING_FUNCTION);
+    add_instruction_range_to_function_enum(CMP, CMP_END, NORMAL_FUNCTION);
+    add_instruction_range_to_function_enum(CMP_REG_OR_MEM_IMM, CMP_REG_OR_MEM_IMM_END, IMMEDIATE_TO_REG_OR_MEM_FUNCTION);
+    add_instruction_range_to_function_enum(CMP_ACC_IMM, CMP_ACC_IMM_END, IMMEDIATE_TO_ACC_FUNCTION);
+
+    add_instruction_range_to_function_enum(JO, JNLE, JMP_FUNCTION);
+    add_instruction_range_to_function_enum(LOOPNZ, JCXZ, JMP_FUNCTION);
 }
 
 const int MIN_INSTRUCTION_SIZE = 1;
