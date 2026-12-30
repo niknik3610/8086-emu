@@ -1,17 +1,20 @@
+#include "memory.h"
 #include "sim86.h"
-
 #include "parse.cpp"
 #include "print.cpp"
+#include "memory.cpp"
+#include <cstdint>
+#include <cstdio>
 
 int parse_bytes_to_instruction(uint8_t* bin, Instruction* out) {
     uint8_t op_code = *bin & 0xFC;
-    InstructionParsingFunctionEnum function_idx = instruction_function_enumerator[op_code];
+    InstructionFunctionEnum function_idx = instruction_function_enumerator[op_code];
     return get_instruction_parsing_fn_callback[function_idx](bin, out);
 }
 
 int print_instruction(Instruction *instruction) {
     uint8_t op_code = instruction->op_code & 0xFC;
-    InstructionParsingFunctionEnum function_idx = instruction_function_enumerator[op_code];
+    InstructionFunctionEnum function_idx = instruction_function_enumerator[op_code];
     return get_instruction_printing_fn_callback[function_idx](instruction);
 }
 
@@ -31,7 +34,7 @@ long get_file_len(FILE* fp) {
 void inline add_instruction_range_to_function_enum(
     uint8_t start,
     uint8_t end_inclusive,
-    InstructionParsingFunctionEnum function_enum
+    InstructionFunctionEnum function_enum
 ) {
     for (uint8_t i = start; i <= end_inclusive; i++) {
         instruction_function_enumerator[i] = function_enum;
@@ -58,6 +61,7 @@ void init_instruction_parsing_functions() {
     add_instruction_range_to_function_enum(LOOPNZ, JCXZ, JMP_FUNCTION);
 }
 
+
 const int MIN_INSTRUCTION_SIZE = 1;
 int main(int argc, char *argv[]) {
     if (argc < 2) {
@@ -66,6 +70,8 @@ int main(int argc, char *argv[]) {
     }
 
     init_instruction_parsing_functions();
+
+    InstructionMemory instruction_memory;
 
     char* file_uri = argv[1];
     FILE* fptr = fopen(file_uri, "rb");
@@ -81,6 +87,7 @@ int main(int argc, char *argv[]) {
 
     uint8_t buf[BUF_SIZE];
     printf("bits 16\n");
+
     while (1) {
         if (bytes_in_buffer < MAXIMUM_INSTRUCTION_SIZE_BYTES && !feof(fptr)) {
             for (int i = 0; i < bytes_in_buffer; i++) {
@@ -101,6 +108,7 @@ int main(int argc, char *argv[]) {
         }
 
         Instruction instruction;
+
         int res = parse_bytes_to_instruction(buf + buf_pos, &instruction);
         if (res < 0) {
             printf("Couldn't construct instruction from binary\n");
@@ -109,9 +117,19 @@ int main(int argc, char *argv[]) {
         buf_pos += res;
         bytes_in_buffer -= res;
 
-        res = print_instruction(&instruction);
+        mem_push_instruction(&instruction_memory, instruction);
         if (res < 0) {
             printf("Failed to print instruction\n");
+            break;
+        }
+    }
+
+    mem_reset_execution(&instruction_memory);
+    Instruction* instruction;
+    while ((instruction = mem_get_next_instruction(&instruction_memory)) != nullptr) {
+        int res = print_instruction(instruction);
+        if (res < 0) {
+            printf("Failed to print instruction. Quitting");
             break;
         }
     }

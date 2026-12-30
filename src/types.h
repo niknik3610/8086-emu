@@ -1,6 +1,9 @@
 #ifndef TYPES_H
 #define TYPES_H
 #include <cstdint>
+
+// #define ARRAY_SIZE(arr) sizeof(arr) / sizeof(arr[0])
+
 enum OpCode {
     ADD = 0x00,
     ADD_END = 0x03,

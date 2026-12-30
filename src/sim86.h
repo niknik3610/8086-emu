@@ -7,9 +7,10 @@
 #include "parse.h"
 #include "types.h"
 #include "print.h"
+#include "memory.h"
 
 typedef int (*instruction_parsing_fn) (uint8_t *bin, Instruction *out);
-enum InstructionParsingFunctionEnum {
+enum InstructionFunctionEnum {
     NOT_IMPLEMENTED_FUNCTION = 0,
     NORMAL_FUNCTION = 1,
     IMMEDIATE_FUNCTION = 2,
@@ -17,7 +18,7 @@ enum InstructionParsingFunctionEnum {
     IMMEDIATE_TO_ACC_FUNCTION = 4,
     JMP_FUNCTION = 5,
 };
-static InstructionParsingFunctionEnum instruction_function_enumerator[255];
+static InstructionFunctionEnum instruction_function_enumerator[255];
 void init_instruction_parsing_functions();
 
 int not_implemented_parsing_fn(uint8_t *bin, Instruction *out) {
