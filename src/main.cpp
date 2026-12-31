@@ -86,24 +86,20 @@ int main(int argc, char *argv[]) {
     Memory* memory = make_memory();
     print_registers(&memory->registers);
 
-    char* file_uri = argv[1];
-    FILE* fptr = fopen(file_uri, "rb");
-    if (!fptr) {
-        printf("failed to open file\n");
+    uint16_t* cs_reg = get_register_ptr(memory, Registers_enum::CS);
+    if (cs_reg == nullptr) {
+        fprintf(stderr, "failed to get CS reg");
         return -1;
     }
-    
-    const int BUF_SIZE = 32 * 32;
-    const int MAXIMUM_INSTRUCTION_SIZE_BYTES = 6;
-    int bytes_in_buffer = 0;
-    int buf_pos = 0;
-
-    uint8_t buf[BUF_SIZE];
-    printf("bits 16\n");
-
-    uint16_t* cs_reg = get_register_ptr(memory, Registers_enum::CS);
     MemorySegment* cs_seg = get_memory_segment(memory, *cs_reg);
 
+    uint16_t* ip_reg = get_register_ptr(memory, Registers_enum::IP);
+    if (ip_reg == nullptr) {
+        fprintf(stderr, "failed to get IP reg");
+        return -1;
+    }
+
+    char* file_uri = argv[1];
     int loaded_bytes = load_file_into_memory_segment(
         file_uri,
         cs_seg,
@@ -112,17 +108,21 @@ int main(int argc, char *argv[]) {
     if (loaded_bytes < 0) {
         return -1;
     }
-    printf("loaded %d bytes into segment with type %d\n", loaded_bytes, cs_seg->type);
+    // printf("loaded %d bytes into segment with type %d\n", loaded_bytes, cs_seg->type);
 
-    // mem_reset_execution(&instruction_memory);
-    // Instruction* instruction;
-    // while ((instruction = mem_get_next_instruction(&instruction_memory)) != nullptr) {
-    //     int res = print_instruction(instruction);
-    //     if (res < 0) {
-    //         printf("Failed to print instruction. Quitting");
-    //         break;
-    //     }
-    // }
+    printf("bits 16\n");
+    Instruction instruction;
+    while (loaded_bytes > 0) {
+        int size = parse_bytes_to_instruction(cs_seg->inner + *ip_reg, &instruction);
+        if (size <= 0) {
+            fprintf(stderr, "Failed to parse next instruction");
+        }
+
+        loaded_bytes -= size;
+        *ip_reg += size;
+
+        print_instruction(&instruction);
+    }
 
     return 0;
 }

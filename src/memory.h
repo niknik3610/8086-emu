@@ -32,10 +32,6 @@ typedef struct Memory_t {
     Registers registers;
 } Memory;
 
-typedef struct InstructionMemory_t {
-
-} InstructionMemory;
-
 Memory* make_memory();
 uint16_t* get_register_ptr(Memory* memory, Registers_enum reg_id);
 MemorySegment* get_memory_segment(Memory* memory, uint16_t address);

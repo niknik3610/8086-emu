@@ -84,6 +84,8 @@ char const* reg_to_str[REGISTER_COUNT_OR_UNKNOWN + 1] = {
     "ss",
     "es",
 
+    "ip",
+
     "unk"
 };
 
