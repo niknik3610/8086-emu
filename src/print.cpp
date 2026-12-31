@@ -1,3 +1,4 @@
+#include <cstdint>
 #include <cstdio>
 #include <cstring>
 #include "print.h"
@@ -75,11 +76,11 @@ int print_normal_instruction(Instruction *instruction) {
     char opcode_string[20];
     strcpy(opcode_string, opcode_to_str(instruction->op_code));
     char reg[20] ;
-    strcpy(reg, instruction->W ? wide_reg_to_str[instruction->instruction_specific_byte] : skinny_reg_to_str[instruction->instruction_specific_byte]);
+    strcpy(reg, instruction->W ? reg_to_str[instruction->instruction_specific_byte] : skinny_reg_to_str[instruction->instruction_specific_byte]);
     char r_m_buf[60]; 
 
     if ((ModeFieldEncoding) instruction->mode == RegisterMode) {
-        const char* temp = instruction->W ? wide_reg_to_str[instruction->r_m] : skinny_reg_to_str[instruction->r_m];
+        const char* temp = instruction->W ? reg_to_str[instruction->r_m] : skinny_reg_to_str[instruction->r_m];
         snprintf(r_m_buf, 20, "%s", temp);
     }
     else {
@@ -92,14 +93,14 @@ int print_normal_instruction(Instruction *instruction) {
 
 int print_immediate_instruction(Instruction *instruction) {
     const char* opcode_string = opcode_to_str(instruction->op_code);
-    const char* reg = instruction->W ? wide_reg_to_str[instruction->instruction_specific_byte] : skinny_reg_to_str[instruction->instruction_specific_byte];
+    const char* reg = instruction->W ? reg_to_str[instruction->instruction_specific_byte] : skinny_reg_to_str[instruction->instruction_specific_byte];
     printf("%s %s, %d\n", opcode_string, reg, instruction->disp);
     return 0;
 }
 
 int print_immediate_to_acc_instruction(Instruction *instruction) {
     const char* opcode_string = opcode_to_str(instruction->op_code);
-    const char* reg = instruction->W ? wide_reg_to_str[instruction->instruction_specific_byte] : skinny_reg_to_str[instruction->instruction_specific_byte];
+    const char* reg = instruction->W ? reg_to_str[instruction->instruction_specific_byte] : skinny_reg_to_str[instruction->instruction_specific_byte];
     printf("%s %s, %d\n", opcode_string, reg, instruction->disp);
     return 0;
 }
@@ -122,12 +123,12 @@ int print_immediate_reg_or_mem_instruction(Instruction *instruction) {
     }
 
     char reg[20] ;
-    strcpy(reg, instruction->W ? wide_reg_to_str[instruction->instruction_specific_byte] : skinny_reg_to_str[instruction->instruction_specific_byte]);
+    strcpy(reg, instruction->W ? reg_to_str[instruction->instruction_specific_byte] : skinny_reg_to_str[instruction->instruction_specific_byte]);
 
     bool write_size_of_data = false;
     char r_m_buf[60]; 
     if ((ModeFieldEncoding) instruction->mode == RegisterMode) {
-        const char* temp = instruction->W ? wide_reg_to_str[instruction->r_m] : skinny_reg_to_str[instruction->r_m];
+        const char* temp = instruction->W ? reg_to_str[instruction->r_m] : skinny_reg_to_str[instruction->r_m];
         snprintf(r_m_buf, 20, "%s", temp);
     }
     else {
@@ -161,4 +162,12 @@ int print_jmp_instruction(Instruction *instruction) {
     int8_t displacement = instruction->instruction_specific_byte;
     printf("%s %d\n", opcode_str, displacement);
     return 0;
+}
+
+void print_registers(Registers* registers){
+    for (int i = 0; i < ARRAY_SIZE(registers->inner); i++) {
+        const char* reg_name = reg_to_str[i];
+        uint16_t register_val = registers->inner[i];
+        printf("%s: 0x%x\n", reg_name, register_val);
+    }
 }

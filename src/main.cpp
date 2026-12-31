@@ -70,8 +70,7 @@ int main(int argc, char *argv[]) {
     }
 
     init_instruction_parsing_functions();
-
-    InstructionMemory instruction_memory;
+    Memory* memory = make_memory();
 
     char* file_uri = argv[1];
     FILE* fptr = fopen(file_uri, "rb");
@@ -117,22 +116,22 @@ int main(int argc, char *argv[]) {
         buf_pos += res;
         bytes_in_buffer -= res;
 
-        mem_push_instruction(&instruction_memory, instruction);
+        // mem_push_instruction(&instruction_memory, instruction);
         if (res < 0) {
             printf("Failed to print instruction\n");
             break;
         }
     }
 
-    mem_reset_execution(&instruction_memory);
-    Instruction* instruction;
-    while ((instruction = mem_get_next_instruction(&instruction_memory)) != nullptr) {
-        int res = print_instruction(instruction);
-        if (res < 0) {
-            printf("Failed to print instruction. Quitting");
-            break;
-        }
-    }
+    // mem_reset_execution(&instruction_memory);
+    // Instruction* instruction;
+    // while ((instruction = mem_get_next_instruction(&instruction_memory)) != nullptr) {
+    //     int res = print_instruction(instruction);
+    //     if (res < 0) {
+    //         printf("Failed to print instruction. Quitting");
+    //         break;
+    //     }
+    // }
 
     return 0;
 }

@@ -1,4 +1,6 @@
 #include "parse.h"
+#include "memory.h"
+#include "types.h"
 int normal_instruction_from_binary(uint8_t *bin, Instruction *out) {
     int instruction_size = 2;
     OpCode op_code = (OpCode) (0xFC & bin[0]);
@@ -151,7 +153,7 @@ int immediate_to_acc_instruction_from_binary(uint8_t *bin, Instruction *out) {
         false,
         w,
         UnknownModeEncoding,
-        WideReg::AX,
+        Registers_enum::AX,
         UnknownRMEncoding,
         disp
     };

@@ -2,7 +2,7 @@
 #define TYPES_H
 #include <cstdint>
 
-// #define ARRAY_SIZE(arr) sizeof(arr) / sizeof(arr[0])
+#define ARRAY_SIZE(arr) sizeof(arr) / sizeof(arr[0])
 
 enum OpCode {
     ADD = 0x00,
@@ -56,16 +56,23 @@ enum OpCode {
     UNKNOWN_OPCODE,
 };
 
-enum WideReg {
+enum Registers_enum: uint16_t {
     AX,
     CX,
     DX,
     BX,
+
     SP,
     BP,
     SI,
     DI,
-    UNKNOWN_WD_REG,
+
+    CS,
+    DS,
+    SS,
+    ES,
+
+    REGISTER_COUNT_OR_UNKNOWN,
 };
 
 enum SkinnyReg {

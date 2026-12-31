@@ -2,6 +2,7 @@
 #define PRINT_H 
 
 #include "types.h"
+#include "memory.h"
 
 int print_normal_instruction(Instruction *instruction);
 int print_immediate_instruction(Instruction *instruction);
@@ -67,15 +68,22 @@ char const* opcode_to_str(OpCode code) {
     }
 }
 
-char const* wide_reg_to_str[9] = {
+char const* reg_to_str[REGISTER_COUNT_OR_UNKNOWN + 1] = {
     "ax",
     "cx",
     "dx",
     "bx",
+
     "sp",
     "bp",
     "si",
     "di",
+
+    "cs",
+    "ds",
+    "ss",
+    "es",
+
     "unk"
 };
 
@@ -90,4 +98,7 @@ char const* skinny_reg_to_str[9] = {
     "bh",
     "unk",
 };
+
+
+void print_registers(Registers* registers);
 #endif
