@@ -3,6 +3,7 @@
 #include "parse.cpp"
 #include "print.cpp"
 #include "memory.cpp"
+#include "simulate.cpp"
 #include "types.h"
 #include <cstdint>
 #include <cstdio>
@@ -17,6 +18,12 @@ int print_instruction(Instruction *instruction) {
     uint8_t op_code = instruction->op_code & 0xFC;
     InstructionFunctionEnum function_idx = instruction_function_enumerator[op_code];
     return get_instruction_printing_fn_callback[function_idx](instruction);
+}
+
+int simulate_instruction(Memory* mem, Instruction *instruction) {
+    uint8_t op_code = instruction->op_code & 0xFC;
+    InstructionFunctionEnum function_idx = instruction_function_enumerator[op_code];
+    return get_instruction_simulating_fn_callback[function_idx](mem, instruction);
 }
 
 long get_file_len(FILE* fp) {
@@ -84,7 +91,6 @@ int main(int argc, char *argv[]) {
 
     init_instruction_parsing_functions();
     Memory* memory = make_memory();
-    print_registers(&memory->registers);
 
     uint16_t* cs_reg = get_register_ptr(memory, Registers_enum::CS);
     if (cs_reg == nullptr) {
@@ -122,7 +128,10 @@ int main(int argc, char *argv[]) {
         *ip_reg += size;
 
         print_instruction(&instruction);
+        simulate_instruction(memory, &instruction);
     }
 
+    printf("\n----------------\nFinished Simulating, resulting registers:\n");
+    print_registers(&memory->registers);
     return 0;
 }

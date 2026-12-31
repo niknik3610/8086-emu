@@ -8,6 +8,7 @@
 #include "types.h"
 #include "print.h"
 #include "memory.h"
+#include "simulate.h"
 
 typedef int (*instruction_parsing_fn) (uint8_t *bin, Instruction *out);
 enum InstructionFunctionEnum {
@@ -46,6 +47,17 @@ instruction_printing_fn get_instruction_printing_fn_callback[6] = {
     print_immediate_to_acc_instruction,
     print_jmp_instruction
 };
+
+typedef int (*instruction_simulating_fn) (Memory* mem, Instruction *instruction);
+int not_implemented_simulating_fn(Memory* mem, Instruction *instruction) {
+    return -1;
+}
+instruction_simulating_fn get_instruction_simulating_fn_callback[3] = {
+    not_implemented_simulating_fn,
+    normal_simulating_fn,
+    immediate_simulating_instruction,
+};
+
 
 
 #endif

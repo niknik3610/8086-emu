@@ -56,7 +56,7 @@ enum OpCode {
     UNKNOWN_OPCODE,
 };
 
-enum Registers_enum: uint16_t {
+enum Registers_enum: uint8_t {
     AX,
     CX,
     DX,
