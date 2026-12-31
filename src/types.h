@@ -72,6 +72,8 @@ enum Registers_enum: uint16_t {
     SS,
     ES,
 
+    IP,
+
     REGISTER_COUNT_OR_UNKNOWN,
 };
 
