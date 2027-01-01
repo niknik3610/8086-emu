@@ -90,16 +90,16 @@ int main(int argc, char *argv[]) {
     }
 
     init_instruction_parsing_functions();
-    Memory* memory = make_memory();
+    Memory* memory = mem_make();
 
-    uint16_t* cs_reg = get_register_ptr(memory, Registers_enum::CS);
+    uint16_t* cs_reg = mem_get_register_ptr(memory, Registers_enum::CS);
     if (cs_reg == nullptr) {
         fprintf(stderr, "failed to get CS reg");
         return -1;
     }
-    MemorySegment* cs_seg = get_memory_segment(memory, *cs_reg);
+    MemorySegment* cs_seg = mem_get_segment(memory, *cs_reg);
 
-    uint16_t* ip_reg = get_register_ptr(memory, Registers_enum::IP);
+    uint16_t* ip_reg = mem_get_register_ptr(memory, Registers_enum::IP);
     if (ip_reg == nullptr) {
         fprintf(stderr, "failed to get IP reg");
         return -1;

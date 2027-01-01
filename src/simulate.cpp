@@ -1,32 +1,50 @@
 #include "simulate.h"
 #include "memory.h"
+#include "types.h"
 #include <cstdint>
 
-int normal_simulating_fn(Memory* mem, Instruction *instruction) {
-    // char opcode_string[20];
-    // strcpy(opcode_string, opcode_to_str(instruction->op_code));
-    // char reg[20] ;
-    // strcpy(reg, instruction->W ? reg_to_str[instruction->instruction_specific_byte] : skinny_reg_to_str[instruction->instruction_specific_byte]);
-    // char r_m_buf[60]; 
-    //
-    // if ((ModeFieldEncoding) instruction->mode == RegisterMode) {
-    //     const char* temp = instruction->W ? reg_to_str[instruction->r_m] : skinny_reg_to_str[instruction->r_m];
-    //     snprintf(r_m_buf, 20, "%s", temp);
-    // }
-    // else {
-    //     memory_location_to_string(instruction, r_m_buf);
-    // }
-    //
-    // printf("%s %s, %s\n", opcode_string, instruction->D_or_S ? reg : r_m_buf, instruction->D_or_S ? r_m_buf : reg);
-    // return 0;
-    
+int mov_register_to_register(Memory* mem, Instruction *instruction) {
+    //D == 0 then reg is source
+    Registers_enum dst_reg_enum = (Registers_enum) (instruction->D_or_S ? instruction->instruction_specific_byte : instruction->r_m);
+    Registers_enum src_reg_enum = (Registers_enum) (instruction->D_or_S ? instruction->r_m : instruction->instruction_specific_byte);
 
+    uint16_t* dst_reg = mem_get_register_ptr(mem, dst_reg_enum);
+    uint16_t* src_reg = mem_get_register_ptr(mem, src_reg_enum);
+
+    if (instruction->W) {
+        *dst_reg = *src_reg;
+    }
+    else if (instruction->r_m < 0x04) {     //Lower bytes 
+        uint16_t data = 0x00FF & *src_reg;
+        *dst_reg = *dst_reg | data;
+    }
+    else {                                  //Upper bytes
+        uint16_t data = 0xFF00 & *src_reg;
+        *dst_reg = *dst_reg | data;
+    }
+
+    return 0;
+}
+
+int mov_memory_to_register(Memory* mem, Instruction *instruction) {
     return -1;
+}
+
+int normal_simulating_fn(Memory* mem, Instruction *instruction) {
+    OpCode opcode = instruction->op_code;
+    if (opcode >= MOV && opcode < MOV_END && instruction->mode == RegisterMode) {
+        return mov_register_to_register(mem, instruction);
+    } else if (opcode >= MOV && opcode < MOV_END) {
+        return mov_memory_to_register(mem, instruction);
+    }
+    else {
+        return -1;
+    }
 }
 
 
 int immediate_simulating_instruction(Memory* mem, Instruction* instruction) {
-    uint16_t* reg = get_register_ptr(mem, (Registers_enum) instruction->instruction_specific_byte);
+    uint16_t* reg = mem_get_register_ptr(mem, (Registers_enum) instruction->instruction_specific_byte);
     if (reg == nullptr) {
         return -1;
     }

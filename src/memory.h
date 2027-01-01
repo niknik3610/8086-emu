@@ -32,9 +32,9 @@ typedef struct Memory_t {
     Registers registers;
 } Memory;
 
-Memory* make_memory();
-uint16_t* get_register_ptr(Memory* memory, Registers_enum reg_id);
-MemorySegment* get_memory_segment(Memory* memory, uint16_t address);
+Memory* mem_make();
+uint16_t* mem_get_register_ptr(Memory* memory, Registers_enum reg_id);
+MemorySegment* mem_get_segment(Memory* memory, uint16_t address);
 
 // void mem_push_instruction(InstructionMemory* mem, Instruction instruction);
 // void mem_reset_execution(InstructionMemory* mem);
